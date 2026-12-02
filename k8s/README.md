@@ -112,15 +112,9 @@ kubectl describe pod -l app=launchpad-mcp
 
 ## CI/CD Integration
 
-The GitHub Actions workflow automatically deploys new releases when a release is created. The deployment process:
-
-1. Builds and pushes Docker image to GitHub Container Registry
-2. Updates the Kubernetes deployment with the new image tag
-3. Waits for rollout to complete
-4. Verifies deployment success
-
-Required GitHub Secret:
-- `K8S_CONFIG_FILE_B64`: Base64-encoded kubeconfig file for cluster access
+GitHub Actions builds and publishes the versioned container image to GitHub
+Container Registry when a release is created. Flowcy checks for stable releases
+and rolls out the corresponding image once it is available in the registry.
 
 ## Security
 
