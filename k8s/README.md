@@ -112,14 +112,11 @@ kubectl describe pod -l app=launchpad-mcp
 
 ## CI/CD Integration
 
-GitHub Actions builds and publishes the versioned container image to GitHub
-Container Registry when a release is created. Flowcy checks for stable releases
-every five minutes and rolls out the corresponding image by digest once it is
-available in the registry.
-
-To roll back an image on Flowcy, suspend the `files-management-release-sync`
-CronJob before changing the Deployment image. Resume the CronJob when the
-latest stable release is ready to deploy again.
+GitHub Actions publishes a versioned container image to GitHub Container
+Registry when a release is created. For a stable release, it connects to Flowcy
+using the organization `K8S_CONFIG_FILE_B64` secret, updates the image in the
+existing `files-management` Deployment, and verifies the rollout and public
+health endpoint.
 
 ## Security
 
