@@ -68,3 +68,39 @@ jobs:
             BUILD_TIME=${{ steps.build_time.outputs.BUILD_TIME }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  k8s-deploy:
+    name: Deploy to Kubernetes
+    needs: docker-release
+    runs-on: ubuntu-latest
+    if: github.event_name == 'release' && github.event.release.draft == false && github.event.release.prerelease == false
+    permissions:
+      contents: read
+    steps:
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: "latest"
+
+      - name: Configure Flowcy access
+        shell: bash
+        env:
+          KUBE_CONFIG_B64: ${{ secrets.K8S_CONFIG_FILE_B64 }}
+        run: |
+          umask 077
+          config=$(mktemp "$RUNNER_TEMP/flowcy-kubeconfig.XXXXXX")
+          printf '%s' "$KUBE_CONFIG_B64" | base64 --decode > "$config"
+          test "$(kubectl --kubeconfig "$config" config current-context)" = flowcy-cluster
+          printf 'KUBECONFIG=%s\n' "$config" >> "$GITHUB_ENV"
+
+      - name: Update Files Management image
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          kubectl --namespace files-management set image deployment/files-management \
+            "files-management=ghcr.io/rxtech-lab/files-management:$RELEASE_TAG"
+          kubectl --namespace files-management rollout status deployment/files-management --timeout=300s
+
+      - name: Verify Files Management
+        run: curl --fail --silent --show-error --retry 3 --max-time 10 --output /dev/null https://files.mcprouter.app/health
